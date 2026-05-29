@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 러닝 — LMS</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #141414;
+      --surface: #1f1f1f;
+      --card: #2a2a2a;
+      --accent: #e50914;
+      --accent-hover: #f40612;
+      --text: #e5e5e5;
+      --muted: #999;
+      --radius: 6px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      padding: 0 48px;
+      height: 64px;
+      background: linear-gradient(to bottom, rgba(0,0,0,.9) 0%, transparent 100%);
+      transition: background .3s;
+    }
+    nav.scrolled { background: rgba(0,0,0,.95); }
+    .logo {
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: -1px;
+      text-decoration: none;
+    }
+    .nav-links { display: flex; gap: 20px; list-style: none; }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .9rem;
+      transition: color .2s;
+    }
+    .nav-links a:hover, .nav-links a.active { color: #fff; }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      height: 70vh;
+      min-height: 480px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      padding: 0 48px 80px;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background-image: url('https://img.youtube.com/vi/J_hXOvMsAYU/maxresdefault.jpg');
+      background-size: cover;
+      background-position: center top;
+      filter: brightness(.45);
+      transform: scale(1.02);
+    }
+    .hero-grad {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to top,
+        var(--bg) 0%,
+        rgba(20,20,20,.6) 40%,
+        transparent 100%
+      );
+    }
+    .hero-content { position: relative; max-width: 560px; }
+    .hero-badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 3px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+    .hero p {
+      font-size: .95rem;
+      color: #ccc;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    .hero-btns { display: flex; gap: 12px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 26px;
+      border-radius: var(--radius);
+      border: none;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .15s, opacity .2s;
+    }
+    .btn:hover { transform: scale(1.04); }
+    .btn-primary { background: #fff; color: #000; }
+    .btn-secondary { background: rgba(109,109,110,.7); color: #fff; }
+    .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    /* ── ROW SECTION ── */
+    .section { padding: 0 48px 48px; }
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: #e5e5e5;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform .25s, box-shadow .25s;
+      position: relative;
+    }
+    .card:hover {
+      transform: scale(1.05) translateY(-4px);
+      box-shadow: 0 20px 40px rgba(0,0,0,.7);
+      z-index: 2;
+    }
+    .card-thumb {
+      position: relative;
+      aspect-ratio: 16/9;
+      overflow: hidden;
+    }
+    .card-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: filter .25s;
+    }
+    .card:hover .card-thumb img { filter: brightness(.7); }
+    .card-play {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity .25s;
+    }
+    .card:hover .card-play { opacity: 1; }
+    .card-play svg {
+      width: 56px; height: 56px;
+      filter: drop-shadow(0 0 12px rgba(0,0,0,.8));
+    }
+    .card-info { padding: 14px 16px 18px; }
+    .card-tag {
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .card-title {
+      font-size: .95rem;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: .78rem;
+      color: var(--muted);
+    }
+    .card-meta span { display: flex; align-items: center; gap: 4px; }
+    .progress-bar {
+      height: 3px;
+      background: #444;
+      border-radius: 2px;
+      margin-top: 12px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width .4s;
+    }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0,0,0,.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .3s;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .modal {
+      background: #181818;
+      border-radius: 10px;
+      overflow: hidden;
+      width: 100%;
+      max-width: 900px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.9);
+      transform: scale(.94);
+      transition: transform .3s;
+    }
+    .modal-overlay.open .modal { transform: scale(1); }
+    .video-wrap {
+      position: relative;
+      aspect-ratio: 16/9;
+      background: #000;
+    }
+    .video-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    .modal-body { padding: 24px 28px 28px; }
+    .modal-body h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 8px; }
+    .modal-body p { font-size: .9rem; color: #ccc; line-height: 1.6; }
+    .modal-close {
+      position: absolute;
+      top: 16px; right: 16px;
+      z-index: 10;
+      background: rgba(0,0,0,.6);
+      border: none;
+      border-radius: 50%;
+      width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: #fff;
+      transition: background .2s;
+    }
+    .modal-close:hover { background: rgba(255,255,255,.2); }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 48px;
+      border-top: 1px solid #282828;
+      color: var(--muted);
+      font-size: .8rem;
+      line-height: 2;
+    }
+
+    @media (max-width: 640px) {
+      nav, .section, .hero { padding-left: 20px; padding-right: 20px; }
+      .hero { height: 55vh; padding-bottom: 60px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="nav">
+  <a class="logo" href="#">AILEARN</a>
+  <ul class="nav-links">
+    <li><a href="#" class="active">홈</a></li>
+    <li><a href="#courses">강좌</a></li>
+    <li><a href="#">내 학습</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grad"></div>
+  <div class="hero-content">
+    <span class="hero-badge">AI 특별 과정</span>
+    <h1>인공지능의<br>모든 것</h1>
+    <p>생성형 AI부터 실전 활용까지 — 지금 바로 시작하는 AI 핵심 강의 시리즈</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary" onclick="openModal(0)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+        재생
+      </button>
+      <button class="btn btn-secondary" onclick="openModal(0)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        상세 정보
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- COURSES -->
+<section class="section" id="courses">
+  <p class="section-title">AI 핵심 강의</p>
+  <div class="cards" id="card-grid"></div>
+</section>
+
+<footer>
+  &copy; 2026 AILEARN &nbsp;·&nbsp; AI 학습 플랫폼 &nbsp;·&nbsp; 모든 영상은 YouTube에서 제공됩니다.
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModal()">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+    <div class="video-wrap">
+      <iframe id="modal-iframe" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+    </div>
+    <div class="modal-body">
+      <h2 id="modal-title"></h2>
+      <p id="modal-desc"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const VIDEOS = [
+    {
+      id: 'J_hXOvMsAYU',
+      title: 'AI 입문: 인공지능이란 무엇인가',
+      desc: '인공지능의 기본 개념부터 최신 트렌드까지 핵심만 빠르게 정리하는 AI 입문 강의입니다.',
+      tag: 'AI 기초',
+      duration: '영상 1',
+      progress: 0,
+    },
+    {
+      id: 'zs5_XRdcvbk',
+      title: '생성형 AI 실전 활용법',
+      desc: 'ChatGPT, Claude 등 생성형 AI 도구를 업무와 학습에 바로 쓸 수 있는 실전 노하우를 배웁니다.',
+      tag: '생성형 AI',
+      duration: '영상 2',
+      progress: 0,
+    },
+    {
+      id: '9WJb_IDtdXk',
+      title: 'AI 트렌드 완전 정복',
+      desc: '급변하는 AI 생태계의 최신 흐름과 앞으로 주목해야 할 기술들을 한눈에 파악합니다.',
+      tag: 'AI 트렌드',
+      duration: '영상 3',
+      progress: 0,
+    },
+  ];
+
+  // Progress from localStorage
+  VIDEOS.forEach((v, i) => {
+    const saved = localStorage.getItem('progress_' + v.id);
+    if (saved) v.progress = parseInt(saved, 10);
+  });
+
+  // Render cards
+  const grid = document.getElementById('card-grid');
+  VIDEOS.forEach((v, i) => {
+    grid.innerHTML += `
+      <div class="card" onclick="openModal(${i})">
+        <div class="card-thumb">
+          <img src="https://img.youtube.com/vi/${v.id}/maxresdefault.jpg"
+               onerror="this.src='https://img.youtube.com/vi/${v.id}/hqdefault.jpg'"
+               alt="${v.title}" loading="lazy" />
+          <div class="card-play">
+            <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="40" cy="40" r="40" fill="rgba(0,0,0,0.55)"/>
+              <polygon points="30,22 62,40 30,58" fill="white"/>
+            </svg>
+          </div>
+        </div>
+        <div class="card-info">
+          <div class="card-tag">${v.tag}</div>
+          <div class="card-title">${v.title}</div>
+          <div class="card-meta">
+            <span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2zm1 14.93V17a1 1 0 01-2 0v-.07A8 8 0 014.07 9h.93a1 1 0 010 2H4.2A8.001 8.001 0 0011 19.93zm0-4v-6a1 1 0 012 0v6a1 1 0 01-2 0z"/></svg>
+              ${v.duration}
+            </span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="prog-${v.id}" style="width:${v.progress}%"></div>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  // Modal
+  let currentVideoId = null;
+  function openModal(idx) {
+    const v = VIDEOS[idx];
+    currentVideoId = v.id;
+    document.getElementById('modal-iframe').src =
+      `https://www.youtube.com/embed/${v.id}?autoplay=1&rel=0&modestbranding=1`;
+    document.getElementById('modal-title').textContent = v.title;
+    document.getElementById('modal-desc').textContent = v.desc;
+    document.getElementById('modal-overlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    // Mark as in-progress
+    if (v.progress < 10) {
+      v.progress = 10;
+      localStorage.setItem('progress_' + v.id, '10');
+      const bar = document.getElementById('prog-' + v.id);
+      if (bar) bar.style.width = '10%';
+    }
+  }
+
+  function closeModal() {
+    document.getElementById('modal-iframe').src = '';
+    document.getElementById('modal-overlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById('modal-overlay')) closeModal();
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  // Nav scroll effect
+  window.addEventListener('scroll', () => {
+    document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 50);
+  });
+</script>
+</body>
+</html>
